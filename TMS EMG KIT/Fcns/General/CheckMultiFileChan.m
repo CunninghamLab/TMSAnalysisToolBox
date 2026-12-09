@@ -2,9 +2,9 @@
 %Inputs: app data
 %Outputs: none, updates variables in function
 
-function CheckMultiFileChan(app)
+function CheckMultiFileChan(app,numFiles)
 
-if length(app.Filename) > 1
+if numFiles > 1
 
     %check if numTitles are the same for each block
     if any(any(ismissing(app.Block.Titles))) %if there are missing values
