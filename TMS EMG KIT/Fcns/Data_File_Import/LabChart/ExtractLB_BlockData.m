@@ -2,29 +2,61 @@
 %Inputs: LabChart data
 %Outputs: Number of channels, number of blocks, Block data, sample rate for all blocks (assumed to be the same between all blocks)
 
-function [numChannels,numBlocks,Block,AllSampleRate]=ExtractLB_BlockData(labChart_Data)
+function [AllnumChannels,AllnumBlocks,AllBlock,AllSampleRate]=ExtractLB_BlockData(labChart_Data)
 
-%Extract base data
-%Channel Titles
-ChannelTitles=string(labChart_Data.titles);
+numFiles=length(fieldnames(labChart_Data));
 
-%Number of channels and blocks
-numChannels=length(labChart_Data.datastart(:,1));
-numBlocks=length(labChart_Data.datastart(1,:));
+AllSampleRate=zeros(1,numFiles);
+AllnumChannels=0;
+AllnumBlocks=0;
+AllChannelTitles=[];
+ct=1;
+AllBlock=struct('Data',cell(1,1),'Titles',"");
+for f=1:numFiles
+
+    CurrFileData=labChart_Data.(['File' num2str(f)]);
+
+    %Extract base data
+    %Channel Titles
+    ChannelTitles=string(CurrFileData.titles);
+
+    %Number of channels and blocks
+    numChannels=length(CurrFileData.datastart(:,1));
+    numBlocks=length(CurrFileData.datastart(1,:));
 
 
-%Extract and organize data by blocks
-for i=1:numBlocks
-    for e=1:numChannels
-        [Ch_Blk, ChTitle,SampleRate]=ExtractData(labChart_Data,ChannelTitles,e,i);
-        Block.Data{e,i}=Ch_Blk;
-        if i==1 %for first block only
-            Block.Titles(e,1)=ChTitle; %Assumed same channel titles between blocks
-            AllSampleRate=SampleRate; %Assumed same sample rate between blocks
+    %Extract and organize data by blocks
+    for i=1:numBlocks
+        for e=1:numChannels
+            [Ch_Blk, ChTitle,SampleRate]=ExtractData(CurrFileData,ChannelTitles,e,i);
+            Block.Data{e,i}=Ch_Blk;
+            if i==1 %for first block only
+                Block.Titles(e,1)=ChTitle; %Assumed same channel titles between blocks
+                %AllSampleRate=SampleRate; %Assumed same sample rate between blocks
+            end
         end
     end
-end
 
+    AllChannelTitles(ct:ct+length(ChannelTitles)-1,1)=ChannelTitles; ct=ct+length(ChannelTitles);
+    AllnumChannels=AllnumChannels+numChannels;
+    AllnumBlocks=AllnumBlocks+numBlocks;
+    AllSampleRate(1,f)=SampleRate;
+    if f == 1
+        AllBlock.Data=Block.Data;
+        AllBlock.Titles=Block.Titles;
+    else
+        AllBlock.Data(length(AllBlock.Data(:,1))+1:length(AllBlock.Data(:,1))+length(Block.Data(:,1)),length(AllBlock.Data(1,:))+1:length(AllBlock.Data(1,:))+length(Block.Data(1,:)))=Block.Data;
+        AllBlock.Titles(end+1:end+length(Block.Titles))=Block.Titles;
+    end
+
+end %end for each file
+
+%check sample rates 
+if all(AllSampleRate(1) == AllSampleRate)
+    AllSampleRate=AllSampleRate(1);
+else
+    error('There are multiple sample rates');
+end
 
 
 end %end function
